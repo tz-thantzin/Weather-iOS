@@ -11,15 +11,39 @@ class WeatherRepositoryImpl: WeatherRepository {
     private let service = WeatherService()
 
     func getWeather(for city: String) async throws -> WeatherData {
-        let response = try await service.fetchWeather(for: city)
+        let response: WeatherResponse
+        do {
+            response = try await service.fetchWeather(for: city)
+        } catch {
+            throw WeatherError(error, city: city)
+        }
         return WeatherData(
             cityName: response.name,
             temperature: response.main.temp,
+            feelsLike: response.main.feelsLike,
             humidity: response.main.humidity,
+            windSpeed: response.wind?.speed,
             description: response.weather.first?.description ?? "",
-            icon: response.weather.first?.icon ?? ""
+            icon: response.weather.first?.icon ?? "",
+            date: response.dt.map(Date.init(timeIntervalSince1970:)) ?? .now,
+            sunrise: response.sys?.sunrise.map(Date.init(timeIntervalSince1970:)),
+            sunset: response.sys?.sunset.map(Date.init(timeIntervalSince1970:)),
+            timeZone: response.timezone.flatMap(TimeZone.init(secondsFromGMT:)) ?? .current
         )
     }
+
+    func getForecast(for city: String) async throws -> [ForecastPoint] {
+        do {
+            return try await service.fetchForecast(for: city).list.map { step in
+                ForecastPoint(
+                    date: Date(timeIntervalSince1970: step.dt),
+                    temperature: step.main.temp,
+                    icon: step.weather.first?.icon ?? "",
+                    rainChance: step.pop ?? 0
+                )
+            }
+        } catch {
+            throw WeatherError(error, city: city)
+        }
+    }
 }
-
-

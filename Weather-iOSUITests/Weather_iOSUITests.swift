@@ -23,12 +23,56 @@ final class Weather_iOSUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    private func launchWithSampleWeather() -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        app.launchArguments = ["-sampleWeather"]
         app.launch()
+        return app
+    }
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+    @MainActor
+    private func search(_ city: String, in app: XCUIApplication) {
+        let field = app.searchFields["Enter city name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(city + "\n")
+    }
+
+    @MainActor
+    func testSearchShowsWeather() throws {
+        let app = launchWithSampleWeather()
+        search("oslo", in: app)
+
+        let reading = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "-12 degrees Celsius")
+        ).firstMatch
+        XCTAssertTrue(reading.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Oslo"].exists)
+        XCTAssertTrue(app.staticTexts["Snow"].exists)
+        XCTAssertTrue(app.staticTexts["Next five days"].exists)
+    }
+
+    @MainActor
+    func testTappingAnotherCityShowsItsWeather() throws {
+        let app = launchWithSampleWeather()
+        XCTAssertTrue(app.staticTexts["Light rain"].waitForExistence(timeout: 5))
+        let bangkok = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bangkok")).firstMatch
+        for _ in 0..<4 where !bangkok.isHittable { app.swipeUp() }
+        bangkok.tap()
+        XCTAssertTrue(app.staticTexts["31 degrees Celsius"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testUnknownCityExplainsWhatToDo() throws {
+        let app = launchWithSampleWeather()
+        search("Atlantis", in: app)
+
+        let message = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "No city called “Atlantis”")
+        ).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Try again"].exists)
     }
 
     @MainActor

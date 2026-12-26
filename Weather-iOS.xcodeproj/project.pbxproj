@@ -8,8 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		1CDACC402EAC873B00D0E108 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 1CDACC3F2EAC873B00D0E108 /* Alamofire */; };
-		F6F5D23F92AEC575A15ACE0E /* Pods_Weather_iOS_Weather_iOSUITests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6781CDD5D107275C9FA7717 /* Pods_Weather_iOS_Weather_iOSUITests.framework */; };
-		F86B259E6BEFF031CAA289B3 /* Pods_Weather_iOSTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB94D7B6F2AAF620BA0082BE /* Pods_Weather_iOSTests.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,9 +31,6 @@
 		1CA022F02EAB90000091F5ED /* Weather-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Weather-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1CA022FD2EAB90030091F5ED /* Weather-iOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Weather-iOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1CA023072EAB90030091F5ED /* Weather-iOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Weather-iOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		76BCCA27B757ED559E34F3BB /* Pods_Weather_iOS.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Weather_iOS.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		A6781CDD5D107275C9FA7717 /* Pods_Weather_iOS_Weather_iOSUITests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Weather_iOS_Weather_iOSUITests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		AB94D7B6F2AAF620BA0082BE /* Pods_Weather_iOSTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Weather_iOSTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -69,7 +64,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F86B259E6BEFF031CAA289B3 /* Pods_Weather_iOSTests.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,7 +71,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F6F5D23F92AEC575A15ACE0E /* Pods_Weather_iOS_Weather_iOSUITests.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -108,9 +101,6 @@
 		B7949157544A1E69AB60121D /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				76BCCA27B757ED559E34F3BB /* Pods_Weather_iOS.framework */,
-				A6781CDD5D107275C9FA7717 /* Pods_Weather_iOS_Weather_iOSUITests.framework */,
-				AB94D7B6F2AAF620BA0082BE /* Pods_Weather_iOSTests.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -142,7 +132,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1CA023142EAB90030091F5ED /* Build configuration list for PBXNativeTarget "Weather-iOSTests" */;
 			buildPhases = (
-				51093E41F89B50F5711E0412 /* [CP] Check Pods Manifest.lock */,
 				1CA022F92EAB90030091F5ED /* Sources */,
 				1CA022FA2EAB90030091F5ED /* Frameworks */,
 				1CA022FB2EAB90030091F5ED /* Resources */,
@@ -164,11 +153,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1CA023172EAB90030091F5ED /* Build configuration list for PBXNativeTarget "Weather-iOSUITests" */;
 			buildPhases = (
-				41985B9A38EC8C421FB07F99 /* [CP] Check Pods Manifest.lock */,
 				1CA023032EAB90030091F5ED /* Sources */,
 				1CA023042EAB90030091F5ED /* Frameworks */,
 				1CA023052EAB90030091F5ED /* Resources */,
-				8942B0420481B6CF1868E0B6 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -253,74 +240,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		41985B9A38EC8C421FB07F99 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Weather-iOS-Weather-iOSUITests-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		51093E41F89B50F5711E0412 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Weather-iOSTests-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		8942B0420481B6CF1868E0B6 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Weather-iOS-Weather-iOSUITests/Pods-Weather-iOS-Weather-iOSUITests-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Weather-iOS-Weather-iOSUITests/Pods-Weather-iOS-Weather-iOSUITests-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Weather-iOS-Weather-iOSUITests/Pods-Weather-iOS-Weather-iOSUITests-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		1CA022EC2EAB90000091F5ED /* Sources */ = {
