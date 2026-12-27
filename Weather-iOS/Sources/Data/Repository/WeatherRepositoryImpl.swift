@@ -4,20 +4,35 @@
 //
 //  Created by Thant Zin on 2025/10/24.
 //
+
 import Foundation
 
-class WeatherRepositoryImpl: WeatherRepository {
+final class WeatherRepositoryImpl: WeatherRepository {
 
     private let service = WeatherService()
 
     func getWeather(for city: String) async throws -> WeatherData {
-        let response: WeatherResponse
         do {
-            response = try await service.fetchWeather(for: city)
+            return WeatherData(try await service.fetchWeather(for: city))
         } catch {
             throw WeatherError(error, city: city)
         }
-        return WeatherData(
+    }
+
+    func getForecast(for city: String) async throws -> [ForecastPoint] {
+        do {
+            return try await service.fetchForecast(for: city).list.map(ForecastPoint.init)
+        } catch {
+            throw WeatherError(error, city: city)
+        }
+    }
+}
+
+// MARK: - Mapping
+
+private extension WeatherData {
+    init(_ response: WeatherResponse) {
+        self.init(
             cityName: response.name,
             temperature: response.main.temp,
             feelsLike: response.main.feelsLike,
@@ -31,19 +46,15 @@ class WeatherRepositoryImpl: WeatherRepository {
             timeZone: response.timezone.flatMap(TimeZone.init(secondsFromGMT:)) ?? .current
         )
     }
+}
 
-    func getForecast(for city: String) async throws -> [ForecastPoint] {
-        do {
-            return try await service.fetchForecast(for: city).list.map { step in
-                ForecastPoint(
-                    date: Date(timeIntervalSince1970: step.dt),
-                    temperature: step.main.temp,
-                    icon: step.weather.first?.icon ?? "",
-                    rainChance: step.pop ?? 0
-                )
-            }
-        } catch {
-            throw WeatherError(error, city: city)
-        }
+private extension ForecastPoint {
+    init(_ step: ForecastResponse.Step) {
+        self.init(
+            date: Date(timeIntervalSince1970: step.dt),
+            temperature: step.main.temp,
+            icon: step.weather.first?.icon ?? "",
+            rainChance: step.pop ?? 0
+        )
     }
 }

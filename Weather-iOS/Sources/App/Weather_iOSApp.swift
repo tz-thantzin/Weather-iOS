@@ -11,13 +11,12 @@ import SwiftUI
 struct Weather_iOSApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView(viewModel: WeatherViewModel(repository: Self.repository))
+            ContentView(viewModel: WeatherViewModel(repository: makeRepository()))
         }
     }
 
-    private static var repository: WeatherRepository {
+    private func makeRepository() -> WeatherRepository {
         #if DEBUG
-        // UI tests and screenshots run without the network or an API key.
         if ProcessInfo.processInfo.arguments.contains("-sampleWeather") {
             return SampleWeatherRepository()
         }
@@ -25,4 +24,3 @@ struct Weather_iOSApp: App {
         return WeatherRepositoryImpl()
     }
 }
-

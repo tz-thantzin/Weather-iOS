@@ -6,12 +6,12 @@
 import SwiftUI
 
 extension Color {
-    /// The app's only colour besides black, white and grey. The accent colour is the
-    /// same blue, lightened in dark mode so that thin shapes stay visible.
     static let panel = Color(red: 0x1D / 255, green: 0x4E / 255, blue: 0x89 / 255)
+    static let onPanel = Color.white
+    static let onPanelSecondary = Color.white.opacity(0.8)
 }
 
 extension Double {
-    /// Whole degrees, such as "31°".
     var degrees: String { "\(Int(rounded()))°" }
+    var spokenDegrees: String { "\(Int(rounded())) degrees Celsius" }
 }

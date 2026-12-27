@@ -6,7 +6,6 @@
 import Charts
 import SwiftUI
 
-/// Temperature from now through the next 21 hours. Drawn in white, for the blue panel.
 struct HourlyChart: View {
     let hours: [ForecastPoint]
     let weather: WeatherData
@@ -21,12 +20,12 @@ struct HourlyChart: View {
                 .annotation(position: .top, spacing: 6) {
                     Text(hour.temperature.degrees)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.onPanel)
                 }
-                .accessibilityLabel(time(index))
-                .accessibilityValue("\(Int(hour.temperature.rounded())) degrees Celsius")
+                .accessibilityLabel(timeLabel(at: index))
+                .accessibilityValue(hour.temperature.spokenDegrees)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.onPanel)
         .chartXScale(domain: 0...max(hours.count - 1, 1), range: .plotDimension(padding: 16))
         .chartYScale(domain: .automatic(includesZero: false), range: .plotDimension(startPadding: 10, endPadding: 28))
         .chartYAxis(.hidden)
@@ -34,19 +33,19 @@ struct HourlyChart: View {
             AxisMarks(values: Array(hours.indices)) { value in
                 AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
                     if let index = value.as(Int.self) {
-                        Text(time(index))
+                        Text(timeLabel(at: index))
                             .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(Color.onPanelSecondary)
                     }
                 }
             }
         }
         .frame(height: 128)
-        // Eight columns have no room for larger text.
+        // Labels overlap at anything bigger
         .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
-    private func time(_ index: Int) -> String {
-        index == 0 ? "Now" : weather.clock(hours[index].date)
+    private func timeLabel(at index: Int) -> String {
+        index == 0 ? "Now" : weather.localTime(hours[index].date)
     }
 }

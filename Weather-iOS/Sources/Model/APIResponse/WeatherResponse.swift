@@ -4,8 +4,8 @@
 //
 //  Created by Thant Zin on 2025/10/24.
 //
-import Foundation
 
+import Foundation
 
 nonisolated struct WeatherResponse: Decodable {
     let name: String
@@ -13,10 +13,8 @@ nonisolated struct WeatherResponse: Decodable {
     let weather: [Weather]
     let wind: Wind?
     let sys: Sun?
-    /// When the reading was taken, in seconds since 1970.
     let dt: TimeInterval?
-    /// Seconds from UTC.
-    let timezone: Int?
+    let timezone: Int? // seconds from UTC
 }
 
 nonisolated struct ForecastResponse: Decodable {
@@ -26,17 +24,11 @@ nonisolated struct ForecastResponse: Decodable {
         let dt: TimeInterval
         let main: Main
         let weather: [Weather]
-        /// Chance of rain or snow, from 0 to 1.
-        let pop: Double?
+        let pop: Double? // chance of rain or snow, 0...1
     }
 }
 
-struct Sun: Decodable {
-    let sunrise: TimeInterval?
-    let sunset: TimeInterval?
-}
-
-struct Main: Decodable {
+nonisolated struct Main: Decodable {
     let temp: Double
     let feelsLike: Double?
     let humidity: Int
@@ -48,12 +40,17 @@ struct Main: Decodable {
     }
 }
 
-struct Wind: Decodable {
-    let speed: Double
-}
-
-struct Weather: Decodable {
+nonisolated struct Weather: Decodable {
     let main: String
     let description: String
     let icon: String
+}
+
+nonisolated struct Wind: Decodable {
+    let speed: Double
+}
+
+nonisolated struct Sun: Decodable {
+    let sunrise: TimeInterval?
+    let sunset: TimeInterval?
 }

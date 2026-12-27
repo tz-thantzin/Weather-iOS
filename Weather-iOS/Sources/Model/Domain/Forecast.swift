@@ -9,12 +9,10 @@ struct ForecastPoint {
     let date: Date
     let temperature: Double
     let icon: String
-    /// From 0 to 1.
     let rainChance: Double
 }
 
 struct ForecastDay: Identifiable {
-    /// Midnight in the city.
     let id: Date
     let name: String
     let low: Double
@@ -23,46 +21,49 @@ struct ForecastDay: Identifiable {
     let condition: WeatherCondition
 }
 
-/// Three-hour steps, arranged the way the screen shows them.
 struct Forecast {
-    /// Now and the seven steps after it.
     let hours: [ForecastPoint]
-    /// Today and the four days after it, in the city's own time.
     let days: [ForecastDay]
 
     init(current: WeatherData, points: [ForecastPoint]) {
+        let now = ForecastPoint(date: current.date,
+                                temperature: current.temperature,
+                                icon: current.icon,
+                                rainChance: 0)
+        let upcoming = [now] + points.filter { $0.date > current.date }
+
+        hours = Array(upcoming.prefix(8))
+        days = Self.makeDays(from: upcoming, timeZone: current.timeZone)
+    }
+
+    // Days are split at midnight in the city, not on the user's phone
+    private static func makeDays(from points: [ForecastPoint], timeZone: TimeZone) -> [ForecastDay] {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = current.timeZone
+        calendar.timeZone = timeZone
 
-        let now = ForecastPoint(
-            date: current.date, temperature: current.temperature, icon: current.icon, rainChance: 0
-        )
-        let all = [now] + points.filter { $0.date > current.date }
-        hours = Array(all.prefix(8))
+        var weekday = Date.FormatStyle().weekday(.wide)
+        weekday.timeZone = timeZone
 
-        let today = calendar.startOfDay(for: current.date)
-        let grouped = Dictionary(grouping: all) { calendar.startOfDay(for: $0.date) }
-        days = grouped.keys.sorted().prefix(5).map { day in
-            let points = grouped[day] ?? []
+        let pointsByDay = Dictionary(grouping: points) { calendar.startOfDay(for: $0.date) }
+        return pointsByDay.keys.sorted().prefix(5).enumerated().map { index, day in
+            let points = pointsByDay[day] ?? []
             let temperatures = points.map(\.temperature)
-            // Early afternoon speaks for the whole day.
-            let middle = points.min { first, second in
-                abs(first.date.timeIntervalSince(day) - 13 * 3600) < abs(second.date.timeIntervalSince(day) - 13 * 3600)
-            }
             return ForecastDay(
                 id: day,
-                name: day == today ? "Today" : day.formatted(Self.weekday(in: current.timeZone)),
+                name: index == 0 ? "Today" : day.formatted(weekday),
                 low: temperatures.min() ?? 0,
                 high: temperatures.max() ?? 0,
                 rainChance: points.map(\.rainChance).max() ?? 0,
-                condition: WeatherCondition(icon: middle?.icon ?? "")
+                condition: WeatherCondition(icon: middayIcon(in: points, of: day))
             )
         }
     }
 
-    private static func weekday(in timeZone: TimeZone) -> Date.FormatStyle {
-        var style = Date.FormatStyle().weekday(.wide)
-        style.timeZone = timeZone
-        return style
+    private static func middayIcon(in points: [ForecastPoint], of day: Date) -> String {
+        let midday = day.addingTimeInterval(13 * 3600)
+        let closest = points.min {
+            abs($0.date.timeIntervalSince(midday)) < abs($1.date.timeIntervalSince(midday))
+        }
+        return closest?.icon ?? ""
     }
 }

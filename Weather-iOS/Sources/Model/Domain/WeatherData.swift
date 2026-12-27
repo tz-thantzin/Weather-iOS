@@ -4,10 +4,10 @@
 //
 //  Created by Thant Zin on 2025/10/24.
 //
+
 import Foundation
 
-struct WeatherData: Identifiable {
-    let id = UUID()
+struct WeatherData {
     let cityName: String
     let temperature: Double
     let feelsLike: Double?
@@ -19,18 +19,23 @@ struct WeatherData: Identifiable {
     let sunrise: Date?
     let sunset: Date?
     let timeZone: TimeZone
+}
 
-    /// "Light rain", from the service's "light rain".
+extension WeatherData {
+    var condition: WeatherCondition { WeatherCondition(icon: icon) }
+    var isNight: Bool { icon.hasSuffix("n") }
+    var symbol: String { condition.symbol(isNight: isNight) }
+
     var conditionName: String {
         description.prefix(1).uppercased() + description.dropFirst()
     }
 
-    /// The time in the city, as "17:38".
-    func clock(_ date: Date) -> String {
+    /// 24-hour time in the city, e.g. "17:38".
+    func localTime(_ date: Date) -> String {
         date.formatted(Date.VerbatimFormatStyle(
             format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
-            timeZone: timeZone, calendar: Calendar(identifier: .gregorian)
+            timeZone: timeZone,
+            calendar: Calendar(identifier: .gregorian)
         ))
     }
 }
-

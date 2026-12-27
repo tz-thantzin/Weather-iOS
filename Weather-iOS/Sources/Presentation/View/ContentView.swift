@@ -4,6 +4,7 @@
 //
 //  Created by Thant Zin on 2025/10/24.
 //
+
 import SwiftUI
 
 struct ContentView: View {
@@ -14,6 +15,8 @@ struct ContentView: View {
     @State private var width: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
+    private var isWide: Bool { width >= 700 }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -22,17 +25,17 @@ struct ContentView: View {
                     .padding(.vertical, 8)
             }
             .scrollPosition($scrollPosition)
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .refreshable { await viewModel.refresh() }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .scrollEdgeEffectStyle(.hard, for: .top)
             .navigationTitle("Weather")
             .toolbarTitleDisplayMode(verticalSizeClass == .compact ? .inline : .inlineLarge)
-            .searchable(
-                text: $viewModel.city, isPresented: $isSearching,
-                placement: .navigationBarDrawer(displayMode: .always), prompt: "Enter city name"
-            )
+            .searchable(text: $viewModel.searchText,
+                        isPresented: $isSearching,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Enter city name")
             .onSubmit(of: .search) {
-                viewModel.searchCity()
+                viewModel.search()
                 isSearching = false
                 scrollPosition.scrollTo(edge: .top)
             }
@@ -40,63 +43,78 @@ struct ContentView: View {
         .task { await viewModel.start() }
     }
 
+    // MARK: - Sections
+
     @ViewBuilder
     private var content: some View {
-        // Landscape and iPad have room for two columns.
-        if width >= 700 {
+        if isWide {
             HStack(alignment: .top, spacing: 32) {
-                current
+                currentWeather
                     .frame(maxWidth: .infinity)
                 VStack(spacing: 28) {
-                    days
-                    cities
+                    dailyForecast
+                    otherCities
                 }
                 .frame(maxWidth: .infinity)
             }
         } else {
             VStack(spacing: 28) {
-                current
-                days
-                cities
+                currentWeather
+                dailyForecast
+                otherCities
             }
         }
     }
 
     @ViewBuilder
-    private var current: some View {
+    private var currentWeather: some View {
         if let error = viewModel.error {
-            errorMessage(error)
+            ErrorMessage(error: error) {
+                Task { await viewModel.refresh() }
+            }
         } else if let weather = viewModel.weather {
             WeatherDetailView(weather: weather, forecast: viewModel.forecast)
         } else {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color.panel)
                 .frame(height: 310)
-                .overlay { ProgressView().tint(.white) }
+                .overlay { ProgressView().tint(.onPanel) }
         }
     }
 
     @ViewBuilder
-    private var days: some View {
+    private var dailyForecast: some View {
         if let days = viewModel.forecast?.days {
             DailyForecast(days: days)
         }
     }
 
-    private var cities: some View {
+    private var otherCities: some View {
         SectionList(title: "Other cities", items: viewModel.otherCities.map(City.init)) { city in
             Button {
                 viewModel.show(city.name)
                 isSearching = false
                 withAnimation { scrollPosition.scrollTo(edge: .top) }
             } label: {
-                cityRow(city.name, viewModel.readings[city.name])
+                CityRow(name: city.name, weather: viewModel.cityWeather[city.name])
             }
             .buttonStyle(.plain)
         }
     }
+}
 
-    private func cityRow(_ name: String, _ weather: WeatherData?) -> some View {
+// MARK: - Subviews
+
+private struct City: Identifiable {
+    let name: String
+    var id: String { name }
+}
+
+private struct CityRow: View {
+    let name: String
+    let weather: WeatherData?
+
+    var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
@@ -121,28 +139,26 @@ struct ContentView: View {
         .frame(minHeight: 60)
         .contentShape(Rectangle())
     }
+}
 
-    private func errorMessage(_ error: WeatherError) -> some View {
+private struct ErrorMessage: View {
+    let error: WeatherError
+    let retry: () -> Void
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(error.localizedDescription)
                 .fixedSize(horizontal: false, vertical: true)
             if error.canRetry {
-                Button("Try again") {
-                    Task { await viewModel.refresh() }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(.panel)
+                Button("Try again", action: retry)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .tint(.panel)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
     }
-}
-
-private struct City: Identifiable {
-    let name: String
-    var id: String { name }
 }
 
 #if DEBUG

@@ -22,25 +22,24 @@ struct WeatherViewModelTests {
 
     @Test func searchShowsWeatherUnderItsProperName() async throws {
         let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.city = " yangon "
-        viewModel.searchCity()
+        viewModel.searchText = " yangon "
+        viewModel.search()
         try await waitUntilLoaded(viewModel)
 
         #expect(viewModel.weather?.cityName == "Yangon")
         #expect(viewModel.forecast?.days.count == 5)
-        #expect(viewModel.city.isEmpty)
-        #expect(!viewModel.isLoading)
+        #expect(viewModel.searchText.isEmpty)
     }
 
     @Test func failedSearchReplacesTheOldCity() async throws {
         let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.city = "Oslo"
-        viewModel.searchCity()
+        viewModel.searchText = "Oslo"
+        viewModel.search()
         try await waitUntilLoaded(viewModel)
         #expect(viewModel.weather != nil)
 
-        viewModel.city = "Nowhere"
-        viewModel.searchCity()
+        viewModel.searchText = "Nowhere"
+        viewModel.search()
         try await waitUntilLoaded(viewModel)
         #expect(viewModel.weather == nil)
         #expect(viewModel.forecast == nil)
@@ -49,14 +48,14 @@ struct WeatherViewModelTests {
 
     @Test func refreshAsksForTheShownCityNotHalfTypedText() async throws {
         let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.city = "Tokyo"
-        viewModel.searchCity()
+        viewModel.searchText = "Tokyo"
+        viewModel.search()
         try await waitUntilLoaded(viewModel)
 
-        viewModel.city = "Lon"
+        viewModel.searchText = "Lon"
         await viewModel.refresh()
         #expect(viewModel.weather?.cityName == "Tokyo")
-        #expect(viewModel.city == "Lon")
+        #expect(viewModel.searchText == "Lon")
     }
 
     @Test func startOpensTheFirstCityAndLoadsTheOthers() async throws {
@@ -65,7 +64,7 @@ struct WeatherViewModelTests {
         try await waitUntilLoaded(viewModel)
         #expect(viewModel.weather?.cityName == "Yangon")
         #expect(!viewModel.otherCities.contains("Yangon"))
-        #expect(viewModel.readings.count == viewModel.cities.count)
+        #expect(viewModel.cityWeather.count == viewModel.cities.count)
     }
 
     @Test func missingForecastStillShowsTheWeather() async throws {
@@ -73,7 +72,9 @@ struct WeatherViewModelTests {
             func getWeather(for city: String) async throws -> WeatherData {
                 try await SampleWeatherRepository().getWeather(for: city)
             }
-            func getForecast(for city: String) async throws -> [ForecastPoint] { throw WeatherError.unavailable }
+            func getForecast(for city: String) async throws -> [ForecastPoint] {
+                throw WeatherError.unavailable
+            }
         }
         let viewModel = WeatherViewModel(repository: NoForecast())
         viewModel.show("Tokyo")
@@ -83,11 +84,14 @@ struct WeatherViewModelTests {
         #expect(viewModel.error == nil)
     }
 
-    @Test func blankSearchDoesNothing() {
+    @Test func blankSearchKeepsTheCurrentCity() async throws {
         let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.city = "   "
-        viewModel.searchCity()
-        #expect(!viewModel.isLoading)
+        viewModel.show("Tokyo")
+        try await waitUntilLoaded(viewModel)
+
+        viewModel.searchText = "   "
+        viewModel.search()
+        #expect(viewModel.weather?.cityName == "Tokyo")
     }
 }
 
@@ -133,7 +137,7 @@ struct WeatherResponseTests {
 
 struct ForecastTests {
 
-    /// 22:00 on 26 December 2026 in a city seven hours ahead of UTC.
+    // 26 December 2026, 22:00 in Bangkok
     private let current = WeatherData(
         cityName: "Bangkok", temperature: 27, feelsLike: nil, humidity: 60, windSpeed: nil,
         description: "clear sky", icon: "01n", date: Date(timeIntervalSince1970: 1_798_297_200),
@@ -156,7 +160,7 @@ struct ForecastTests {
     }
 
     @Test func daysFollowTheCitysOwnMidnight() {
-        // 1:00, 4:00, 7:00, 10:00, 13:00, 16:00, 19:00, 22:00, then 1:00 again.
+        // 1:00 to 22:00 on Sunday, then 1:00 on Monday
         let forecast = Forecast(current: current, points: points([25, 24, 25, 28, 32, 33, 30, 28, 18]))
         #expect(forecast.days.map(\.name) == ["Today", "Sunday", "Monday"])
         #expect(forecast.days[0].high == 27)
@@ -172,12 +176,19 @@ struct ForecastTests {
         #expect(forecast.days.count == 5)
     }
 
-    @Test func clockShowsTheCitysTime() {
-        #expect(current.clock(current.date) == "22:00")
+    @Test func localTimeIsTheCitysOwn() {
+        #expect(current.localTime(current.date) == "22:00")
     }
 
     @Test func decodesTheService() throws {
-        let json = #"{"list":[{"dt":1798297200,"main":{"temp":27.4,"humidity":60},"weather":[{"main":"Rain","description":"light rain","icon":"10n"}],"pop":0.35}]}"#
+        let json = """
+        {"list": [{
+            "dt": 1798297200,
+            "main": {"temp": 27.4, "humidity": 60},
+            "weather": [{"main": "Rain", "description": "light rain", "icon": "10n"}],
+            "pop": 0.35
+        }]}
+        """
         let step = try #require(try JSONDecoder().decode(ForecastResponse.self, from: Data(json.utf8)).list.first)
         #expect(step.dt == 1_798_297_200)
         #expect(step.main.temp == 27.4)

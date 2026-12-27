@@ -5,67 +5,90 @@
 
 import SwiftUI
 
-/// One line per day. The bars share one scale, so warm and cold days compare at a glance.
 struct DailyForecast: View {
     let days: [ForecastDay]
 
-    @Environment(\.dynamicTypeSize) private var textSize
+    // Every bar uses the same scale so the days can be compared
+    private var scale: ClosedRange<Double> {
+        let low = days.map(\.low).min() ?? 0
+        let high = days.map(\.high).max() ?? 0
+        return low...max(high, low + 1)
+    }
 
     var body: some View {
-        let low = days.map(\.low).min() ?? 0
-        let high = days.map(\.high).max() ?? 1
+        SectionList(title: "Next five days", items: days) { day in
+            DayRow(day: day, scale: scale)
+        }
+    }
+}
 
-        // Large text gets a second line for the figures, and no bars.
-        let isLarge = textSize.isAccessibilitySize
-        let layout = isLarge
+// MARK: - Subviews
+
+private struct DayRow: View {
+    let day: ForecastDay
+    let scale: ClosedRange<Double>
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var showsRainChance: Bool { day.rainChance >= 0.1 }
+    private var rainChance: String { day.rainChance.formatted(.percent.precision(.fractionLength(0))) }
+
+    var body: some View {
+        // Bars don't fit next to large text, so use two lines and drop them
+        let layout = isLargeText
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(spacing: 12))
 
-        SectionList(title: "Next five days", items: days) { day in
-            layout {
-                Text(day.name)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 12) {
-                    HStack(spacing: 6) {
-                        Image(systemName: day.condition.symbol(isNight: false))
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 26)
-                        Text(day.rainChance >= 0.1 ? day.rainChance.formatted(.percent.precision(.fractionLength(0))) : "")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 34, alignment: .leading)
-                    }
-                    if isLarge { Spacer(minLength: 0) }
-                    HStack(spacing: 8) {
-                        Text(day.low.degrees)
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 40, alignment: .trailing)
-                        if !isLarge {
-                            RangeBar(range: day.low...day.high, scale: low...max(high, low + 1))
-                                .frame(width: 72, height: 5)
-                        }
-                        Text(day.high.degrees)
-                            .fontWeight(.medium)
-                            .frame(minWidth: 40, alignment: .trailing)
-                    }
-                    .monospacedDigit()
-                }
-                // The day's name gives way first, never the figures.
-                .fixedSize(horizontal: !isLarge, vertical: false)
+        layout {
+            Text(day.name)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 12) {
+                condition
+                if isLargeText { Spacer(minLength: 0) }
+                temperatures
             }
-            .lineLimit(1)
-            .padding(.vertical, isLarge ? 8 : 0)
-            .frame(minHeight: 46)
-            .accessibilityElement()
-            .accessibilityLabel(day.name)
-            .accessibilityValue(summary(of: day))
+            .fixedSize(horizontal: !isLargeText, vertical: false)
         }
+        .lineLimit(1)
+        .padding(.vertical, isLargeText ? 8 : 0)
+        .frame(minHeight: 46)
+        .accessibilityElement()
+        .accessibilityLabel(day.name)
+        .accessibilityValue(spokenSummary)
     }
 
-    private func summary(of day: ForecastDay) -> String {
-        let range = "\(day.condition.name), from \(Int(day.low.rounded())) to \(Int(day.high.rounded())) degrees"
-        return day.rainChance >= 0.1 ? "\(range), \(Int((day.rainChance * 100).rounded()))% chance of rain or snow" : range
+    private var condition: some View {
+        HStack(spacing: 6) {
+            Image(systemName: day.condition.symbol(isNight: false))
+                .frame(minWidth: 26)
+            Text(showsRainChance ? rainChance : "")
+                .font(.footnote)
+                .frame(minWidth: 34, alignment: .leading)
+        }
+        .foregroundStyle(.secondary)
+    }
+
+    private var temperatures: some View {
+        HStack(spacing: 8) {
+            Text(day.low.degrees)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 40, alignment: .trailing)
+            if !isLargeText {
+                RangeBar(range: day.low...day.high, scale: scale)
+                    .frame(width: 72, height: 5)
+            }
+            Text(day.high.degrees)
+                .fontWeight(.medium)
+                .frame(minWidth: 40, alignment: .trailing)
+        }
+        .monospacedDigit()
+    }
+
+    private var spokenSummary: String {
+        let range = "\(day.condition.name), from \(Int(day.low.rounded())) to \(day.high.spokenDegrees)"
+        return showsRainChance ? "\(range), \(rainChance) chance of rain or snow" : range
     }
 }
 
@@ -75,18 +98,17 @@ private struct RangeBar: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let point = proxy.size.width / (scale.upperBound - scale.lowerBound)
+            let pointsPerDegree = proxy.size.width / (scale.upperBound - scale.lowerBound)
             Capsule()
                 .fill(Color(.systemFill))
             Capsule()
                 .fill(Color.accentColor)
-                .frame(width: max(proxy.size.height, (range.upperBound - range.lowerBound) * point))
-                .offset(x: (range.lowerBound - scale.lowerBound) * point)
+                .frame(width: max(proxy.size.height, (range.upperBound - range.lowerBound) * pointsPerDegree))
+                .offset(x: (range.lowerBound - scale.lowerBound) * pointsPerDegree)
         }
     }
 }
 
-/// A heading and rows with thin lines between them.
 struct SectionList<Item: Identifiable, Row: View>: View {
     let title: String
     let items: [Item]

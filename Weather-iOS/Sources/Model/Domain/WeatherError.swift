@@ -40,7 +40,6 @@ enum WeatherError: LocalizedError, Equatable {
         }
     }
 
-    /// Asking again for a misspelled city gives the same answer.
     var canRetry: Bool {
         if case .cityNotFound = self { return false }
         return true

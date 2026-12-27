@@ -6,10 +6,10 @@
 #if DEBUG
 import Foundation
 
-/// Made-up readings for previews, UI tests and screenshots.
+/// Fake data for previews, UI tests and screenshots.
 struct SampleWeatherRepository: WeatherRepository {
 
-    /// 9:41 in Yangon on 26 December 2026.
+    // 26 December 2026, 9:41 in Yangon
     static let now = Date(timeIntervalSince1970: 1_798_254_660)
 
     private static let places: [String: Place] = [
@@ -75,11 +75,9 @@ private struct Place {
     let wind: Double
     let description: String
     let icon: String
-    /// Local time in hours.
-    let sunrise: Double
+    let sunrise: Double // local time in hours
     let sunset: Double
-    /// Degrees between the day's average and its extremes.
-    let swing: Double
+    let swing: Double // degrees above and below the daily average
     let days: [(change: Double, icon: String, rainChance: Double)]
 
     private var timeZone: TimeZone { TimeZone(secondsFromGMT: Int(hoursFromUTC * 3600)) ?? .current }
@@ -99,7 +97,7 @@ private struct Place {
         )
     }
 
-    /// The service reports at 0:00, 3:00, 6:00 UTC and so on.
+    // The real API reports every 3 hours, starting at 0:00 UTC
     var forecast: [ForecastPoint] {
         let step: TimeInterval = 3 * 3600
         let now = SampleWeatherRepository.now
@@ -116,7 +114,7 @@ private struct Place {
         }
     }
 
-    /// Warmest at 15:00, coldest at 3:00.
+    // Peaks at 15:00
     private func warmth(at hour: Double) -> Double {
         swing * cos((hour - 15) / 24 * 2 * .pi)
     }

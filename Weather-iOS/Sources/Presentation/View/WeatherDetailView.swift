@@ -4,9 +4,9 @@
 //
 //  Created by Thant Zin on 2025/10/24.
 //
+
 import SwiftUI
 
-/// The weather now: a panel with the temperature and the hours ahead, then the readings.
 struct WeatherDetailView: View {
     let weather: WeatherData
     let forecast: Forecast?
@@ -21,25 +21,11 @@ struct WeatherDetailView: View {
         }
     }
 
+    // MARK: - Panel
+
     private var panel: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(weather.cityName)
-                        .font(.title2.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(weather.conditionName)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.8))
-                }
-                Spacer(minLength: 12)
-                Image(systemName: weather.symbol)
-                    .font(.system(size: min(symbolSize, 64)))
-                    .symbolRenderingMode(.hierarchical)
-                    .accessibilityHidden(true)
-            }
-
-            // Large text moves the details below the temperature.
+            header
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     temperature
@@ -50,22 +36,39 @@ struct WeatherDetailView: View {
                     details
                 }
             }
-
             if let forecast {
                 HourlyChart(hours: forecast.hours, weather: weather)
                     .padding(.top, 8)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.onPanel)
         .padding(16)
         .background(Color.panel, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(weather.cityName)
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(weather.conditionName)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.onPanelSecondary)
+            }
+            Spacer(minLength: 12)
+            Image(systemName: weather.symbol)
+                .font(.system(size: min(symbolSize, 64)))
+                .symbolRenderingMode(.hierarchical)
+                .accessibilityHidden(true)
+        }
     }
 
     private var temperature: some View {
         Text(weather.temperature.degrees)
             .font(.system(size: min(temperatureSize, 110), weight: .semibold))
             .lineLimit(1)
-            .accessibilityLabel("\(Int(weather.temperature.rounded())) degrees Celsius")
+            .accessibilityLabel(weather.temperature.spokenDegrees)
     }
 
     private var details: some View {
@@ -78,7 +81,25 @@ struct WeatherDetailView: View {
             }
         }
         .font(.subheadline)
-        .foregroundStyle(.white.opacity(0.8))
+        .foregroundStyle(Color.onPanelSecondary)
+    }
+
+    // MARK: - Readings
+
+    private typealias Reading = (name: String, value: String)
+
+    private var readingItems: [Reading] {
+        var items: [Reading] = [("Humidity", "\(weather.humidity)%")]
+        if let windSpeed = weather.windSpeed {
+            items.append(("Wind", "\(Int(windSpeed.rounded())) m/s"))
+        }
+        if let sunrise = weather.sunrise {
+            items.append(("Sunrise", weather.localTime(sunrise)))
+        }
+        if let sunset = weather.sunset {
+            items.append(("Sunset", weather.localTime(sunset)))
+        }
+        return items
     }
 
     private var readings: some View {
@@ -86,8 +107,8 @@ struct WeatherDetailView: View {
             HStack(spacing: 12) {
                 ForEach(readingItems, id: \.name) { item in
                     VStack(alignment: .leading, spacing: 2) {
-                        name(of: item)
-                        value(of: item)
+                        nameText(item)
+                        valueText(item)
                     }
                     .fixedSize()
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -97,9 +118,9 @@ struct WeatherDetailView: View {
             VStack(spacing: 8) {
                 ForEach(readingItems, id: \.name) { item in
                     HStack {
-                        name(of: item)
+                        nameText(item)
                         Spacer()
-                        value(of: item)
+                        valueText(item)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -107,25 +128,13 @@ struct WeatherDetailView: View {
         }
     }
 
-    private typealias Reading = (name: String, value: String)
-
-    private var readingItems: [Reading] {
-        let items: [Reading?] = [
-            ("Humidity", "\(weather.humidity)%"),
-            weather.windSpeed.map { ("Wind", "\(Int($0.rounded())) m/s") },
-            weather.sunrise.map { ("Sunrise", weather.clock($0)) },
-            weather.sunset.map { ("Sunset", weather.clock($0)) }
-        ]
-        return items.compactMap { $0 }
-    }
-
-    private func name(of item: Reading) -> some View {
+    private func nameText(_ item: Reading) -> some View {
         Text(item.name)
             .font(.footnote)
             .foregroundStyle(.secondary)
     }
 
-    private func value(of item: Reading) -> some View {
+    private func valueText(_ item: Reading) -> some View {
         Text(item.value)
             .font(.body.weight(.semibold))
             .monospacedDigit()

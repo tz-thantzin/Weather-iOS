@@ -8,7 +8,7 @@ import Foundation
 enum WeatherCondition: CaseIterable {
     case clear, fewClouds, clouds, drizzle, rain, thunderstorm, snow, mist
 
-    /// OpenWeather icon codes: two digits for the condition, then "d" or "n".
+    // Icon codes look like "10d": condition, then day or night
     init(icon: String) {
         switch icon.prefix(2) {
         case "01": self = .clear
@@ -35,7 +35,6 @@ enum WeatherCondition: CaseIterable {
         }
     }
 
-    /// Name of the matching SF Symbol.
     func symbol(isNight: Bool) -> String {
         switch self {
         case .clear: isNight ? "moon.fill" : "sun.max.fill"
@@ -48,10 +47,4 @@ enum WeatherCondition: CaseIterable {
         case .mist: "cloud.fog.fill"
         }
     }
-}
-
-extension WeatherData {
-    var condition: WeatherCondition { WeatherCondition(icon: icon) }
-    var isNight: Bool { icon.hasSuffix("n") }
-    var symbol: String { condition.symbol(isNight: isNight) }
 }
