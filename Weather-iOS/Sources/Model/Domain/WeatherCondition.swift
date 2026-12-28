@@ -5,7 +5,7 @@
 
 import Foundation
 
-enum WeatherCondition: CaseIterable {
+nonisolated enum WeatherCondition: CaseIterable {
     case clear, fewClouds, clouds, drizzle, rain, thunderstorm, snow, mist
 
     // Icon codes look like "10d": condition, then day or night

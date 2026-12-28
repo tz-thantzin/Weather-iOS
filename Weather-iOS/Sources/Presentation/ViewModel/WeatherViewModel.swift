@@ -24,7 +24,7 @@ final class WeatherViewModel: ObservableObject {
     }
 
     private let repository: WeatherRepository
-    private var currentCity = ""
+    private var currentCity: String?
     private var loadTask: Task<Void, Never>?
 
     init(repository: WeatherRepository) {
@@ -34,7 +34,7 @@ final class WeatherViewModel: ObservableObject {
     // MARK: - Actions
 
     func start() async {
-        guard currentCity.isEmpty else { return }
+        guard currentCity == nil else { return }
         show(cities[0])
         await loadCities()
     }
@@ -64,8 +64,7 @@ final class WeatherViewModel: ObservableObject {
     // MARK: - Loading
 
     private func loadCurrentCity() async {
-        let city = currentCity
-        guard !city.isEmpty else { return }
+        guard let city = currentCity else { return }
         error = nil
 
         do {

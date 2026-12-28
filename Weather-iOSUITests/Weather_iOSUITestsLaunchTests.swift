@@ -20,6 +20,7 @@ final class Weather_iOSUITestsLaunchTests: XCTestCase {
     @MainActor
     func testLaunch() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-sampleWeather"]
         app.launch()
 
         let attachment = XCTAttachment(screenshot: app.screenshot())

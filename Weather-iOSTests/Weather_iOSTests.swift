@@ -20,11 +20,15 @@ struct WeatherViewModelTests {
         }
     }
 
-    @Test func searchShowsWeatherUnderItsProperName() async throws {
-        let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.searchText = " yangon "
+    private func search(_ city: String, in viewModel: WeatherViewModel) async throws {
+        viewModel.searchText = city
         viewModel.search()
         try await waitUntilLoaded(viewModel)
+    }
+
+    @Test func searchShowsWeatherUnderItsProperName() async throws {
+        let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
+        try await search(" yangon ", in: viewModel)
 
         #expect(viewModel.weather?.cityName == "Yangon")
         #expect(viewModel.forecast?.days.count == 5)
@@ -33,14 +37,10 @@ struct WeatherViewModelTests {
 
     @Test func failedSearchReplacesTheOldCity() async throws {
         let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.searchText = "Oslo"
-        viewModel.search()
-        try await waitUntilLoaded(viewModel)
+        try await search("Oslo", in: viewModel)
         #expect(viewModel.weather != nil)
 
-        viewModel.searchText = "Nowhere"
-        viewModel.search()
-        try await waitUntilLoaded(viewModel)
+        try await search("Nowhere", in: viewModel)
         #expect(viewModel.weather == nil)
         #expect(viewModel.forecast == nil)
         #expect(viewModel.error == .cityNotFound("Nowhere"))
@@ -48,9 +48,7 @@ struct WeatherViewModelTests {
 
     @Test func refreshAsksForTheShownCityNotHalfTypedText() async throws {
         let viewModel = WeatherViewModel(repository: SampleWeatherRepository())
-        viewModel.searchText = "Tokyo"
-        viewModel.search()
-        try await waitUntilLoaded(viewModel)
+        try await search("Tokyo", in: viewModel)
 
         viewModel.searchText = "Lon"
         await viewModel.refresh()
